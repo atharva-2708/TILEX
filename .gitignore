@@ -1,0 +1,19 @@
+# Simulation executables
+*_sim
+*.vvp
+*.out
+
+# Waveforms
+*.vcd
+*.fst
+
+# Python virtual environment
+.venv/
+
+# Temporary files
+*.log
+*.tmp
+*~
+
+# Editor files
+.vscode/
