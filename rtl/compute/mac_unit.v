@@ -1,3 +1,4 @@
+`timescale 1ns/1ps
 module mac_unit(input clk,rst,en, input signed[7:0]a, input signed[7:0]b, output reg signed[31:0]acc);
 wire signed[31:0]product;
 assign product=a*b;

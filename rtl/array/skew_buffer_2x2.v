@@ -1,4 +1,4 @@
-
+`timescale 1ns/1ps
 module skew_buffer_2x2(
     input clk,
     input rst,
