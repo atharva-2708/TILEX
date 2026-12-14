@@ -1,121 +1,177 @@
 `timescale 1ns/1ps
 
-
 module systolic_array_2x2_tb;
 
-reg clk;
-reg rst;
-reg en;
+    reg clk;
+    reg rst;
+    reg en;
 
-reg signed [7:0] a_row0;
-reg signed [7:0] a_row1;
-reg signed [7:0] b_col0;
-reg signed [7:0] b_col1;
+    reg signed [7:0] a_row0;
+    reg signed [7:0] a_row1;
+    reg signed [7:0] b_col0;
+    reg signed [7:0] b_col1;
 
-wire signed [31:0] c00;
-wire signed [31:0] c01;
-wire signed [31:0] c10;
-wire signed [31:0] c11;
+    wire signed [31:0] c00;
+    wire signed [31:0] c01;
+    wire signed [31:0] c10;
+    wire signed [31:0] c11;
 
-systolic_array_2x2 dut(
-.clk(clk),
-.rst(rst),
-.en(en),
+    systolic_array_2x2 dut (
+        .clk(clk),
+        .rst(rst),
+        .en(en),
+        .a_row0(a_row0),
+        .a_row1(a_row1),
+        .b_col0(b_col0),
+        .b_col1(b_col1),
+        .c00(c00),
+        .c01(c01),
+        .c10(c10),
+        .c11(c11)
+    );
 
-.a_row0(a_row0),
-.a_row1(a_row1),
-.b_col0(b_col0),
-.b_col1(b_col1),
+    always #5 clk = ~clk;
 
-.c00(c00),
-.c01(c01),
-.c10(c10),
-.c11(c11)
-);
+    task run_test;
+        input integer test_number;
+        input signed [7:0] a00, a01, a10, a11;
+        input signed [7:0] b00, b01, b10, b11;
+        input signed [31:0] expected00;
+        input signed [31:0] expected01;
+        input signed [31:0] expected10;
+        input signed [31:0] expected11;
 
-initial begin
-clk = 0;
-forever #5 clk = ~clk;
-end
+        begin
+            @(negedge clk);
+            rst = 1;
+            en = 1;
 
-initial begin
-$dumpfile("systolic_array_2x2.vcd");
-$dumpvars(0, systolic_array_2x2_tb);
+            a_row0 = 0;
+            a_row1 = 0;
+            b_col0 = 0;
+            b_col1 = 0;
 
-rst = 1;
-en = 1;
+            @(posedge clk);
+            #1;
 
-a_row0 = 0;
-a_row1 = 0;
-b_col0 = 0;
-b_col1 = 0;
+            @(negedge clk);
+            rst = 0;
 
-@(posedge clk);
-#1;
+            a_row0 = a00;
+            a_row1 = a10;
+            b_col0 = b00;
+            b_col1 = b01;
 
-if (c00 !== 32'sd0 ||
-c01 !== 32'sd0 ||
-c10 !== 32'sd0 ||
-c11 !== 32'sd0)
-$fatal(1, "FAIL: Reset");
+            @(posedge clk);
+            #1;
 
-$display("PASS: Reset");
+            @(negedge clk);
 
-@(negedge clk);
-rst = 0;
+            a_row0 = a01;
+            a_row1 = a11;
+            b_col0 = b10;
+            b_col1 = b11;
 
-a_row0 = 8'sd1;
-a_row1 = 8'sd3;
-b_col0 = 8'sd5;
-b_col1 = 8'sd6;
+            @(posedge clk);
+            #1;
 
-@(posedge clk);
-#1;
+            @(negedge clk);
 
-@(negedge clk);
+            a_row0 = 0;
+            a_row1 = 0;
+            b_col0 = 0;
+            b_col1 = 0;
 
-a_row0 = 8'sd2;
-a_row1 = 8'sd4;
-b_col0 = 8'sd7;
-b_col1 = 8'sd8;
+            @(posedge clk);
+            #1;
 
-@(posedge clk);
-#1;
+            @(negedge clk);
 
-@(negedge clk);
+            a_row0 = 0;
+            a_row1 = 0;
+            b_col0 = 0;
+            b_col1 = 0;
 
-a_row0 = 0;
-a_row1 = 0;
-b_col0 = 0;
-b_col1 = 0;
+            @(posedge clk);
+            #1;
 
-@(posedge clk);
-#1;
+            if ((c00 !== expected00) ||
+                (c01 !== expected01) ||
+                (c10 !== expected10) ||
+                (c11 !== expected11)) begin
 
-@(negedge clk);
+                $display("FAIL: Test %0d", test_number);
 
-a_row0 = 0;
-a_row1 = 0;
-b_col0 = 0;
-b_col1 = 0;
+                $display("Expected: %0d %0d %0d %0d",
+                         expected00, expected01,
+                         expected10, expected11);
 
-@(posedge clk);
-#1;
+                $display("Actual:   %0d %0d %0d %0d",
+                         c00, c01, c10, c11);
 
-if (c00 !== 32'sd19 ||
-c01 !== 32'sd22 ||
-c10 !== 32'sd43 ||
-c11 !== 32'sd50)
-$fatal(1, "FAIL: Matrix multiplication");
+                $fatal(1, "Matrix multiplication failed!");
 
-$display("PASS: C00 = %0d", c00);
-$display("PASS: C01 = %0d", c01);
-$display("PASS: C10 = %0d", c10);
-$display("PASS: C11 = %0d", c11);
+            end
+            else begin
 
-$display("MATRIX MULTIPLICATION PASSED!");
+                $display("PASS: Test %0d", test_number);
 
-$finish;
-end
+                $display("Result:");
+                $display("[%0d  %0d]", c00, c01);
+                $display("[%0d  %0d]", c10, c11);
+
+            end
+        end
+    endtask
+
+    initial begin
+
+        clk = 0;
+        rst = 1;
+        en = 1;
+
+        a_row0 = 0;
+        a_row1 = 0;
+        b_col0 = 0;
+        b_col1 = 0;
+
+        $dumpfile("systolic_array_2x2.vcd");
+        $dumpvars(0, systolic_array_2x2_tb);
+
+        run_test(
+            1,
+            1, 2, 3, 4,
+            5, 6, 7, 8,
+            19, 22, 43, 50
+        );
+
+        run_test(
+            2,
+            -2, 3, 4, -5,
+            6, -7, 8, 9,
+            12, 41, -16, -73
+        );
+
+        run_test(
+            3,
+            -128, -128, -128, -128,
+            -128, -128, -128, -128,
+            32768, 32768, 32768, 32768
+        );
+
+        run_test(
+            4,
+            -128, -128, -128, -128,
+            127, 127, 127, 127,
+            -32512, -32512, -32512, -32512
+        );
+
+        $display("--------------------------------");
+        $display("ALL MATRIX MULTIPLICATION TESTS PASSED!");
+        $display("--------------------------------");
+
+        $finish;
+
+    end
 
 endmodule
